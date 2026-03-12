@@ -58,7 +58,7 @@ const ResetPassword = () => {
                             id="email"
                             className="w-full px-3 py-2 leading-tight text-gray-700 border rounded shadow appearance-none focus:outline-none focus:shadow-outline"
                             value={email}
-                            onChange={(e) => setEmail(e.target.value)}
+                            onChange={(e) => { setEmail(e.target.value); setError(''); }}
                             required
                         />
                     </div>
@@ -71,7 +71,7 @@ const ResetPassword = () => {
                             id="otp"
                             className="w-full px-3 py-2 leading-tight text-gray-700 border rounded shadow appearance-none focus:outline-none focus:shadow-outline"
                             value={otp}
-                            onChange={(e) => setOtp(e.target.value)}
+                            onChange={(e) => { setOtp(e.target.value); setError(''); }}
                             required
                         />
                     </div>
@@ -84,7 +84,7 @@ const ResetPassword = () => {
                             id="password"
                             className="w-full px-3 py-2 leading-tight text-gray-700 border rounded shadow appearance-none focus:outline-none focus:shadow-outline"
                             value={password}
-                            onChange={(e) => setPassword(e.target.value)}
+                            onChange={(e) => { setPassword(e.target.value); setError(''); }}
                             required
                             minLength="6"
                         />
@@ -98,7 +98,7 @@ const ResetPassword = () => {
                             id="confirmPassword"
                             className="w-full px-3 py-2 leading-tight text-gray-700 border rounded shadow appearance-none focus:outline-none focus:shadow-outline"
                             value={confirmPassword}
-                            onChange={(e) => setConfirmPassword(e.target.value)}
+                            onChange={(e) => { setConfirmPassword(e.target.value); setError(''); }}
                             required
                             minLength="6"
                         />

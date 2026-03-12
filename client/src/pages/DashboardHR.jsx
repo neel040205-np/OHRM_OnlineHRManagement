@@ -1,4 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import axios from 'axios';
+import config from '../config';
 import { useNavigate } from 'react-router-dom';
 import EmployeeManagement from './EmployeeManagement';
 import LeaveManagement from './LeaveManagement';
@@ -9,6 +11,22 @@ import CircularManagement from './CircularManagement';
 const DashboardHR = () => {
     const navigate = useNavigate();
     const [activeTab, setActiveTab] = useState('employees');
+    const [user, setUser] = useState(null);
+
+    useEffect(() => {
+        const fetchUser = async () => {
+            try {
+                const token = localStorage.getItem('token');
+                const res = await axios.get(`${config.API_URL}/api/auth/user`, {
+                    headers: { 'x-auth-token': token }
+                });
+                setUser(res.data);
+            } catch (err) {
+                console.error(err);
+            }
+        };
+        fetchUser();
+    }, []);
 
     const logout = () => {
         localStorage.removeItem('token');
@@ -38,6 +56,7 @@ const DashboardHR = () => {
                 </div>
             </nav>
             <div className="max-w-6xl mx-auto mt-10 px-4 pb-10">
+                <h1 className="text-3xl font-bold text-gray-800 mb-6">Welcome {user ? user.name : 'HR'}</h1>
                 {activeTab === 'employees' && <EmployeeManagement />}
                 {activeTab === 'leaves' && <LeaveManagement />}
                 {activeTab === 'attendance' && <AttendanceTracking />}

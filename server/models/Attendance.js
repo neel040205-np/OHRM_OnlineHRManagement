@@ -15,6 +15,10 @@ const AttendanceSchema = new mongoose.Schema({
         enum: ['Present', 'Absent', 'Half-day'],
         default: 'Present'
     },
+    isLate: { // Track if user was late (after 9:30)
+        type: Boolean,
+        default: false
+    },
     checkInTime: {
         type: Date
     },

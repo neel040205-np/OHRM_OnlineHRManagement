@@ -1,11 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import config from '../config';
+import Payslip from '../components/Payslip';
 
 const PayrollManagement = () => {
     const [employees, setEmployees] = useState([]);
     const [selectedMonth, setSelectedMonth] = useState(new Date().getMonth() + 1); // Default current
     const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
+    const [statusMessage, setStatusMessage] = useState('Note: Processing payment updates the status immediately.');
+    const [selectedPayrollForEmail, setSelectedPayrollForEmail] = useState(null);
 
     useEffect(() => {
         fetchPayroll();
@@ -33,7 +36,8 @@ const PayrollManagement = () => {
             }, {
                 headers: { 'x-auth-token': token }
             });
-            alert('Payment Processed Successfully');
+            const monthName = new Date(0, selectedMonth - 1).toLocaleString('default', { month: 'long' });
+            setStatusMessage(`Salary of User ${name} has been processed for ${monthName}-${selectedYear}`);
             fetchPayroll();
         } catch (err) {
             console.error(err);
@@ -139,16 +143,24 @@ const PayrollManagement = () => {
                                             Process Payment
                                         </button>
                                     ) : (
-                                        <button
-                                            onClick={() => resetPayment(emp._id, emp.user?.name)}
-                                            className="bg-orange-500 text-white px-3 py-1 rounded hover:bg-orange-600 text-xs"
-                                        >
-                                            Reset to Pending
-                                        </button>
+                                        <>
+                                            <button
+                                                onClick={() => resetPayment(emp._id, emp.user?.name)}
+                                                className="bg-orange-500 text-white px-3 py-1 rounded hover:bg-orange-600 text-xs mb-1 lg:mb-0"
+                                            >
+                                                Reset to Pending
+                                            </button>
+                                            <button
+                                                onClick={() => setSelectedPayrollForEmail(emp)}
+                                                className="bg-indigo-600 text-white px-3 py-1 rounded hover:bg-indigo-700 text-xs ml-2"
+                                            >
+                                                Email Payslip
+                                            </button>
+                                        </>
                                     )}
                                     <button
                                         onClick={() => updateSalary(emp._id, emp.salary)}
-                                        className="bg-yellow-500 text-white px-3 py-1 rounded hover:bg-yellow-600 text-xs ml-2"
+                                        className="bg-yellow-500 text-white px-3 py-1 rounded hover:bg-yellow-600 text-xs ml-2 mt-1 lg:mt-0"
                                     >
                                         Update Salary
                                     </button>
@@ -159,8 +171,19 @@ const PayrollManagement = () => {
                 </table>
             </div>
             <div className="mt-4 p-4 bg-gray-50 text-gray-500 text-sm italic rounded">
-                Note: Processing payment updates the status immediately.
+                {statusMessage}
             </div>
+
+            {/* Hidden Payslip generator for auto-email */}
+            {selectedPayrollForEmail && (
+                <Payslip
+                    payroll={selectedPayrollForEmail}
+                    employee={selectedPayrollForEmail.user}
+                    onClose={() => setSelectedPayrollForEmail(null)}
+                    autoEmail={true}
+                    isEmployeeView={false}
+                />
+            )}
         </div>
     );
 };

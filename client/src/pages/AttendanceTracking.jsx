@@ -75,7 +75,12 @@ const AttendanceTracking = () => {
                                 <td className="px-4 py-2">{new Date(att.checkInTime).toLocaleTimeString()}</td>
                                 <td className="px-4 py-2">{att.checkOutTime ? new Date(att.checkOutTime).toLocaleTimeString() : '-'}</td>
                                 <td className="px-4 py-2">
-                                    <span className="px-2 py-1 rounded text-xs text-white bg-green-500">Present</span>
+                                    <span className={`px-2 py-1 rounded text-xs text-white ${att.status === 'Present' ? 'bg-green-500' :
+                                            att.status === 'Half-day' ? 'bg-yellow-500' :
+                                                att.status === 'Absent' ? 'bg-red-500' : 'bg-gray-500'
+                                        }`}>
+                                        {att.status}
+                                    </span>
                                 </td>
                             </tr>
                         ))}

@@ -4,27 +4,23 @@ import axios from 'axios';
 import config from '../config';
 import ImageModal from '../components/ImageModal';
 import Payslip from '../components/Payslip'; // Import Payslip
+import AttendanceCalendar from '../components/AttendanceCalendar'; // Import AttendanceCalendar
 
 const DashboardEmployee = () => {
     const navigate = useNavigate();
+    const [user, setUser] = useState(null);
     const [attendance, setAttendance] = useState([]);
     const [leaves, setLeaves] = useState([]);
     const [notices, setNotices] = useState([]);
-    const [payroll, setPayroll] = useState(null); // New State
-    const [leaveData, setLeaveData] = useState({
-        leaveType: 'Sick',
-        startDate: '',
-        endDate: '',
-        reason: ''
-    });
-    const [message, setMessage] = useState('');
-    const [modalOpen, setModalOpen] = useState(false);
-    const [selectedImage, setSelectedImage] = useState('');
-    const [leavesTakenThisMonth, setLeavesTakenThisMonth] = useState(0);
+    const [payroll, setPayroll] = useState(null);
+    const [leaveBalance, setLeaveBalance] = useState(null);
+    const [calculatedDays, setCalculatedDays] = useState(null);
     const [holidays, setHolidays] = useState([]);
-    const [showPayslip, setShowPayslip] = useState(false); // State for Payslip Modal
-
-    const MAX_LEAVES_PER_MONTH = 5;
+    const [message, setMessage] = useState('');
+    const [leaveData, setLeaveData] = useState({ leaveType: 'Sick', startDate: '', endDate: '', reason: '' });
+    const [showPayslip, setShowPayslip] = useState(false);
+    const [modalOpen, setModalOpen] = useState(false);
+    const [selectedImage, setSelectedImage] = useState(null);
 
     useEffect(() => {
         fetchAttendance();
@@ -32,7 +28,46 @@ const DashboardEmployee = () => {
         fetchNotices();
         fetchPayrollStatus(); // New Call
         fetchHolidays();
+        fetchUser();
+        fetchLeaveBalance();
     }, []);
+
+    const fetchLeaveBalance = async () => {
+        try {
+            const token = localStorage.getItem('token');
+            const res = await axios.get(`${config.API_URL}/api/leaves/balance`, {
+                headers: { 'x-auth-token': token }
+            });
+            setLeaveBalance(res.data);
+        } catch (err) {
+            console.error(err);
+        }
+    };
+
+    const calculateDays = async (start, end) => {
+        try {
+            const token = localStorage.getItem('token');
+            const res = await axios.post(`${config.API_URL}/api/leaves/calculate`, { startDate: start, endDate: end }, {
+                headers: { 'x-auth-token': token }
+            });
+            setCalculatedDays(res.data);
+        } catch (err) {
+            console.error(err);
+            setCalculatedDays(null);
+        }
+    };
+
+    const fetchUser = async () => {
+        try {
+            const token = localStorage.getItem('token');
+            const res = await axios.get(`${config.API_URL}/api/auth/user`, {
+                headers: { 'x-auth-token': token }
+            });
+            setUser(res.data);
+        } catch (err) {
+            console.error(err);
+        }
+    };
 
     const fetchHolidays = async () => {
         try {
@@ -89,37 +124,9 @@ const DashboardEmployee = () => {
                 headers: { 'x-auth-token': token }
             });
             setLeaves(res.data);
-            calculateMonthlyLeaves(res.data);
         } catch (err) {
             console.error(err);
         }
-    };
-
-    const calculateMonthlyLeaves = (leaveList) => {
-        const now = new Date();
-        const currentMonth = now.getMonth();
-        const currentYear = now.getFullYear();
-        const startOfMonth = new Date(currentYear, currentMonth, 1);
-        const endOfMonth = new Date(currentYear, currentMonth + 1, 0);
-
-        let total = 0;
-        leaveList.forEach(leave => {
-            // Only count Non-Rejected leaves
-            if (leave.status !== 'Rejected') {
-                const start = new Date(leave.startDate);
-                const end = new Date(leave.endDate);
-
-                // Calculate overlap with current month
-                const overlapStart = start > startOfMonth ? start : startOfMonth;
-                const overlapEnd = end < endOfMonth ? end : endOfMonth;
-
-                if (overlapEnd >= overlapStart) {
-                    const days = (overlapEnd - overlapStart) / (1000 * 60 * 60 * 24) + 1;
-                    total += days;
-                }
-            }
-        });
-        setLeavesTakenThisMonth(total);
     };
 
     const markAttendance = async (type) => {
@@ -139,18 +146,30 @@ const DashboardEmployee = () => {
 
     const submitLeave = async (e) => {
         e.preventDefault();
+
+        // Warning for Unpaid Leave if Casual Leave is available
+        if (leaveData.leaveType === 'Unpaid' && leaveBalance && leaveBalance.casualLeave) {
+            const availableCasual = leaveBalance.casualLeave.total - leaveBalance.casualLeave.used;
+            if (availableCasual > 0) {
+                const confirmed = window.confirm(`You still have ${availableCasual} Casual Leaves remaining. Are you sure you want to apply for Unpaid Leave?`);
+                if (!confirmed) return;
+            }
+        }
+
         try {
             const token = localStorage.getItem('token');
-            await axios.post(`${config.API_URL}/api/leaves/apply`, leaveData, {
+            const res = await axios.post(`${config.API_URL}/api/leaves/apply`, leaveData, {
                 headers: { 'x-auth-token': token }
             });
-            setMessage('Leave Applied Successfully');
+            setMessage(res.data.msg || 'Leave Applied Successfully');
             fetchLeaves();
+            fetchLeaveBalance();
             setLeaveData({ leaveType: 'Sick', startDate: '', endDate: '', reason: '' }); // Reset form
-            setTimeout(() => setMessage(''), 3000);
+            setCalculatedDays(null);
+            setTimeout(() => setMessage(''), 5000);
         } catch (err) {
-            setMessage('Error applying for leave');
-            setTimeout(() => setMessage(''), 3000);
+            setMessage(err.response?.data?.msg || 'Error applying for office leave');
+            setTimeout(() => setMessage(''), 5000);
         }
     };
 
@@ -184,7 +203,7 @@ const DashboardEmployee = () => {
                 </div>
             </nav>
             <div className="max-w-6xl mx-auto mt-10 px-4">
-                <h1 className="text-3xl font-bold text-gray-800 mb-6">Welcome Employee</h1>
+                <h1 className="text-3xl font-bold text-gray-800 mb-6">Welcome, {user && user.name ? user.name.split(' ')[0] : 'Employee'}</h1>
 
                 {message && <div className="bg-blue-100 border-t border-b border-blue-500 text-blue-700 px-4 py-3 mb-6" role="alert">{message}</div>}
 
@@ -219,16 +238,9 @@ const DashboardEmployee = () => {
                         </div>
                     </div>
 
-                    {/* Leave Request Section */}
+                    {/* Apply for Leave Section */}
                     <div className="bg-white p-6 rounded-lg shadow-lg">
                         <h2 className="text-xl font-bold mb-4">Apply for Leave</h2>
-
-                        {leavesTakenThisMonth >= MAX_LEAVES_PER_MONTH && (
-                            <div className="bg-red-100 border-l-4 border-red-500 text-red-700 p-4 mb-4" role="alert">
-                                <p className="font-bold">Leave Limit Reached</p>
-                                <p>You have already applied for {Math.round(leavesTakenThisMonth)} days of leave this month. You cannot apply for more.</p>
-                            </div>
-                        )}
 
                         <form onSubmit={submitLeave}>
                             <div className="mb-2">
@@ -240,9 +252,13 @@ const DashboardEmployee = () => {
                                 >
                                     <option>Sick</option>
                                     <option>Casual</option>
-                                    <option>Emergency</option>
-                                    <option>Vacation</option>
-                                    <option>Office</option>
+                                    <option>Earned</option>
+                                    <option>Maternity</option>
+                                    <option>Paternity</option>
+                                    <option>CompOff</option>
+                                    <option>Marriage</option>
+                                    <option>Bereavement</option>
+                                    <option>Unpaid</option>
                                     <option>Other</option>
                                 </select>
                             </div>
@@ -253,7 +269,11 @@ const DashboardEmployee = () => {
                                         type="date"
                                         className="w-full border p-2 rounded"
                                         value={leaveData.startDate}
-                                        onChange={(e) => setLeaveData({ ...leaveData, startDate: e.target.value })}
+                                        onChange={(e) => {
+                                            const newDate = e.target.value;
+                                            setLeaveData({ ...leaveData, startDate: newDate });
+                                            if (newDate && leaveData.endDate) calculateDays(newDate, leaveData.endDate);
+                                        }}
                                         required
                                     />
                                 </div>
@@ -263,11 +283,25 @@ const DashboardEmployee = () => {
                                         type="date"
                                         className="w-full border p-2 rounded"
                                         value={leaveData.endDate}
-                                        onChange={(e) => setLeaveData({ ...leaveData, endDate: e.target.value })}
+                                        onChange={(e) => {
+                                            const newDate = e.target.value;
+                                            setLeaveData({ ...leaveData, endDate: newDate });
+                                            if (leaveData.startDate && newDate) calculateDays(leaveData.startDate, newDate);
+                                        }}
                                         required
                                     />
                                 </div>
                             </div>
+
+                            {calculatedDays !== null && (
+                                <div className={`mb-4 p-3 rounded ${calculatedDays.sandwichExtraDays > 0 ? 'bg-orange-100 text-orange-800' : 'bg-gray-100 text-gray-800'}`}>
+                                    <p className="font-bold">Total Days: {calculatedDays.daysCount}</p>
+                                    {calculatedDays.sandwichExtraDays > 0 && (
+                                        <p className="text-sm mt-1">⚠️ Sandwich Rule Applied: Includes {calculatedDays.sandwichExtraDays} extra non-working days.</p>
+                                    )}
+                                </div>
+                            )}
+
                             <div className="mb-2">
                                 <label className="block text-sm">Reason</label>
                                 <textarea
@@ -278,12 +312,39 @@ const DashboardEmployee = () => {
                                 />
                             </div>
                             <button
-                                className={`w-full text-white py-2 rounded ${leavesTakenThisMonth >= MAX_LEAVES_PER_MONTH ? 'bg-gray-400 cursor-not-allowed' : 'bg-blue-600 hover:bg-blue-700'}`}
-                                disabled={leavesTakenThisMonth >= MAX_LEAVES_PER_MONTH}
+                                className="w-full text-white py-2 rounded bg-blue-600 hover:bg-blue-700"
                             >
-                                {leavesTakenThisMonth >= MAX_LEAVES_PER_MONTH ? 'Limit Reached' : 'Submit Request'}
+                                Submit Request
                             </button>
                         </form>
+                    </div>
+
+                    {/* Leave Balance Cards */}
+                    <div className="md:col-span-2 grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+                        <div className="bg-white p-4 rounded shadow text-center">
+                            <h3 className="text-gray-500 text-sm">Casual Leave</h3>
+                            <p className="text-2xl font-bold text-blue-600">
+                                {leaveBalance?.casualLeave ? (leaveBalance.casualLeave.total - leaveBalance.casualLeave.used) : '-'} / {leaveBalance?.casualLeave ? leaveBalance.casualLeave.total : '-'}
+                            </p>
+                        </div>
+                        <div className="bg-white p-4 rounded shadow text-center">
+                            <h3 className="text-gray-500 text-sm">Sick Leave</h3>
+                            <p className="text-2xl font-bold text-green-600">
+                                {leaveBalance?.sickLeave ? (leaveBalance.sickLeave.total - leaveBalance.sickLeave.used) : '-'} / {leaveBalance?.sickLeave ? leaveBalance.sickLeave.total : '-'}
+                            </p>
+                        </div>
+                        <div className="bg-white p-4 rounded shadow text-center">
+                            <h3 className="text-gray-500 text-sm">Earned Leave</h3>
+                            <p className="text-2xl font-bold text-purple-600">
+                                {leaveBalance?.earnedLeave ? (leaveBalance.earnedLeave.total - leaveBalance.earnedLeave.used) : '-'} / {leaveBalance?.earnedLeave ? leaveBalance.earnedLeave.total : '-'}
+                            </p>
+                        </div>
+                        <div className="bg-white p-4 rounded shadow text-center">
+                            <h3 className="text-gray-500 text-sm">Used Unpaid</h3>
+                            <p className="text-2xl font-bold text-red-600">
+                                {leaveBalance?.unpaidLeave ? leaveBalance.unpaidLeave.used : '-'}
+                            </p>
+                        </div>
                     </div>
 
                     {/* Holidays Section */}
@@ -330,9 +391,15 @@ const DashboardEmployee = () => {
                         </div>
                     </div>
 
+
+                    {/* Attendance Calendar Section */}
+                    <div className="md:col-span-2">
+                        <AttendanceCalendar />
+                    </div>
+
                     {/* My Leaves Status */}
                     <div className="bg-white p-6 rounded-lg shadow-lg md:col-span-2">
-                        <h2 className="text-xl font-bold mb-4">My Leave History</h2>
+                        <h2 className="text-xl font-bold mb-4">My Office Leave History</h2>
                         <div className="overflow-x-auto">
                             <table className="min-w-full text-sm">
                                 <thead className="bg-gray-50">

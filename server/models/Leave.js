@@ -9,7 +9,12 @@ const LeaveSchema = new mongoose.Schema({
     leaveType: {
         type: String,
         required: true,
-        enum: ['Sick', 'Casual', 'Emergency', 'Vacation', 'Office', 'Other']
+        enum: ['Sick', 'Casual', 'Earned', 'Maternity', 'Paternity', 'Unpaid', 'CompOff', 'Marriage', 'Bereavement', 'Other']
+    },
+    daysCount: {
+        type: Number,
+        required: true,
+        default: 0
     },
     startDate: {
         type: Date,

@@ -44,6 +44,7 @@ const LeaveManagement = () => {
                         <tr className="bg-gray-100">
                             <th className="px-4 py-2 text-left">Employee</th>
                             <th className="px-4 py-2 text-left">Type</th>
+                            <th className="px-4 py-2 text-left">Days</th>
                             <th className="px-4 py-2 text-left">Dates</th>
                             <th className="px-4 py-2 text-left">Reason</th>
                             <th className="px-4 py-2 text-left">Status</th>
@@ -54,8 +55,15 @@ const LeaveManagement = () => {
                     <tbody>
                         {leaves.map(leave => (
                             <tr key={leave._id} className="border-b">
-                                <td className="px-4 py-2">{leave.user?.name}</td>
+                                <td className="px-4 py-2">
+                                    {leave.user?.name}
+                                    <div className="text-xs text-gray-500 mt-1">
+                                        CL: {leave.userBalance?.casualLeave ? (leave.userBalance.casualLeave.total - leave.userBalance.casualLeave.used) : '-'} |
+                                        SL: {leave.userBalance?.sickLeave ? (leave.userBalance.sickLeave.total - leave.userBalance.sickLeave.used) : '-'}
+                                    </div>
+                                </td>
                                 <td className="px-4 py-2">{leave.leaveType}</td>
+                                <td className="px-4 py-2 font-bold">{leave.daysCount}</td>
                                 <td className="px-4 py-2">
                                     {new Date(leave.startDate).toLocaleDateString()} - {new Date(leave.endDate).toLocaleDateString()}
                                 </td>
