@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import axios from 'axios';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { jwtDecode } from "jwt-decode";
 
 import config from '../config';
@@ -108,7 +108,7 @@ const Login = () => {
                         </div>
                         {error && <p className="text-red-500 text-sm mt-2">{error}</p>}
                         <div className="flex items-center justify-between mt-4">
-                            <a href="/forgot-password" className="text-sm text-blue-600 hover:underline">Forgot Password?</a>
+                            <Link to="/forgot-password" className="text-sm text-blue-600 hover:underline">Forgot Password?</Link>
                         </div>
                         <div className="flex items-baseline justify-between">
                             <button className="px-6 py-2 mt-4 text-white bg-blue-600 rounded-lg hover:bg-blue-900 w-full">Login as {formData.role}</button>
