@@ -14,13 +14,19 @@ const Login = () => {
     const navigate = useNavigate();
     const [error, setError] = useState('');
     const [showPassword, setShowPassword] = useState(false);
+    const [isLoading, setIsLoading] = useState(false);
 
     const { email, password } = formData;
 
-    const onChange = e => setFormData({ ...formData, [e.target.name]: e.target.value });
+    const onChange = e => {
+        setFormData({ ...formData, [e.target.name]: e.target.value });
+        if (error) setError('');
+    };
 
     const onSubmit = async e => {
         e.preventDefault();
+        setError('');
+        setIsLoading(true);
         try {
             const res = await axios.post(`${config.API_URL}/api/auth/login`, formData);
             const { token } = res.data;
@@ -36,6 +42,7 @@ const Login = () => {
             }
         } catch (err) {
             setError(err.response?.data?.msg || 'Login Failed');
+            setIsLoading(false);
         }
     };
 
@@ -49,13 +56,17 @@ const Login = () => {
 
                 <div className="flex justify-center mb-6">
                     <button
-                        className={`px-4 py-2 font-semibold rounded-l-lg ${formData.role === 'HR' ? 'bg-blue-600 text-white' : 'bg-gray-200 text-gray-700'}`}
+                        type="button"
+                        disabled={isLoading}
+                        className={`px-4 py-2 font-semibold rounded-l-lg ${formData.role === 'HR' ? 'bg-blue-600 text-white' : 'bg-gray-200 text-gray-700'} ${isLoading ? 'opacity-50 cursor-not-allowed' : ''}`}
                         onClick={() => setFormData({ ...formData, role: 'HR' })}
                     >
                         HR
                     </button>
                     <button
-                        className={`px-4 py-2 font-semibold rounded-r-lg ${formData.role === 'Employee' ? 'bg-blue-600 text-white' : 'bg-gray-200 text-gray-700'}`}
+                        type="button"
+                        disabled={isLoading}
+                        className={`px-4 py-2 font-semibold rounded-r-lg ${formData.role === 'Employee' ? 'bg-blue-600 text-white' : 'bg-gray-200 text-gray-700'} ${isLoading ? 'opacity-50 cursor-not-allowed' : ''}`}
                         onClick={() => setFormData({ ...formData, role: 'Employee' })}
                     >
                         Employee
@@ -65,19 +76,20 @@ const Login = () => {
                 <form onSubmit={onSubmit}>
                     <div className="mt-4">
                         <div>
-                            <label className="block" htmlFor="email">Email</label>
+                            <label className="block text-gray-700" htmlFor="email">Email</label>
                             <input
                                 type="email"
                                 placeholder="Email"
                                 name="email"
                                 value={email}
                                 onChange={onChange}
-                                className="w-full px-4 py-2 mt-2 border rounded-md focus:outline-none focus:ring-1 focus:ring-blue-600"
+                                disabled={isLoading}
+                                className={`w-full px-4 py-2 mt-2 border rounded-md focus:outline-none focus:ring-1 focus:ring-blue-600 ${isLoading ? 'bg-gray-100 text-gray-500 cursor-not-allowed' : ''}`}
                                 required
                             />
                         </div>
                         <div className="mt-4">
-                            <label className="block">Password</label>
+                            <label className="block text-gray-700">Password</label>
                             <div className="relative mt-2">
                                 <input
                                     type={showPassword ? "text" : "password"}
@@ -85,13 +97,15 @@ const Login = () => {
                                     name="password"
                                     value={password}
                                     onChange={onChange}
-                                    className="w-full px-4 py-2 border rounded-md focus:outline-none focus:ring-1 focus:ring-blue-600 pr-10"
+                                    disabled={isLoading}
+                                    className={`w-full px-4 py-2 border rounded-md focus:outline-none focus:ring-1 focus:ring-blue-600 pr-10 ${isLoading ? 'bg-gray-100 text-gray-500 cursor-not-allowed' : ''}`}
                                     required
                                 />
                                 <button
                                     type="button"
                                     onClick={() => setShowPassword(!showPassword)}
-                                    className="absolute inset-y-0 right-0 flex items-center pr-3 text-gray-400 hover:text-gray-600 focus:outline-none"
+                                    disabled={isLoading}
+                                    className="absolute inset-y-0 right-0 flex items-center pr-3 text-gray-400 hover:text-gray-600 focus:outline-none disabled:opacity-50"
                                 >
                                     {showPassword ? (
                                         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-5 h-5">
@@ -108,10 +122,26 @@ const Login = () => {
                         </div>
                         {error && <p className="text-red-500 text-sm mt-2">{error}</p>}
                         <div className="flex items-center justify-between mt-4">
-                            <Link to="/forgot-password" className="text-sm text-blue-600 hover:underline">Forgot Password?</Link>
+                            <Link to="/forgot-password" className={`text-sm text-blue-600 hover:underline ${isLoading ? 'pointer-events-none opacity-50' : ''}`}>Forgot Password?</Link>
                         </div>
                         <div className="flex items-baseline justify-between">
-                            <button className="px-6 py-2 mt-4 text-white bg-blue-600 rounded-lg hover:bg-blue-900 w-full">Login as {formData.role}</button>
+                            <button
+                                type="submit"
+                                disabled={isLoading}
+                                className={`px-6 py-2 mt-4 text-white bg-blue-600 rounded-lg hover:bg-blue-900 w-full flex items-center justify-center space-x-2 ${isLoading ? 'opacity-50 cursor-not-allowed bg-blue-400 hover:bg-blue-400' : ''}`}
+                            >
+                                {isLoading ? (
+                                    <>
+                                        <svg className="animate-spin -ml-1 mr-3 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                                            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                        </svg>
+                                        <span>Logging in as {formData.role}...</span>
+                                    </>
+                                ) : (
+                                    <span>Login as {formData.role}</span>
+                                )}
+                            </button>
                         </div>
                     </div>
                 </form>
