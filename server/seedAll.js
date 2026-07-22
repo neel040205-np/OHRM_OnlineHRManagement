@@ -61,6 +61,17 @@ const seedData = async () => {
         await employeeUser.save();
         console.log(`Created Employee user: ${employeeUser.email} (pass: Neel@123)`);
 
+        // Employee User 2
+        const nisargPassword = await bcrypt.hash('nisarg123', salt);
+        const nisargUser = new User({
+            name: 'Nisarg Parmar',
+            email: 'nisarg2005@gmail.com',
+            password: nisargPassword,
+            role: 'Employee'
+        });
+        await nisargUser.save();
+        console.log(`Created Employee user: ${nisargUser.email} (pass: nisarg123)`);
+
         // 3. Seed Leave Balance for Employee
         console.log('Seeding Leave Balance...');
         const currentYear = new Date().getFullYear();
@@ -75,6 +86,18 @@ const seedData = async () => {
             unpaidLeave: { used: 0 }
         });
         await leaveBalance.save();
+
+        const leaveBalance2 = new LeaveBalance({
+            user: nisargUser._id,
+            year: currentYear,
+            casualLeave: { total: 12, used: 0 },
+            sickLeave: { total: 12, used: 0 },
+            earnedLeave: { total: 10, used: 0 },
+            maternityLeave: { total: 182, used: 0 },
+            paternityLeave: { total: 5, used: 0 },
+            unpaidLeave: { used: 0 }
+        });
+        await leaveBalance2.save();
         console.log('Seeding Leave Balance complete.');
 
         // 4. Seed Holidays
@@ -114,7 +137,7 @@ const seedData = async () => {
         await Holiday.insertMany(holidays);
         console.log('Seeding Holidays complete.');
 
-        // 5. Seed Attendance for Employee (current month)
+        // 5. Seed Attendance for Employees (current month)
         console.log('Seeding Attendance...');
         const now = new Date();
         const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
@@ -136,6 +159,15 @@ const seedData = async () => {
 
             attendanceDocs.push({
                 user: employeeUser._id,
+                date: date,
+                status: 'Present',
+                checkInTime: checkIn,
+                checkOutTime: checkOut,
+                isLate: false
+            });
+
+            attendanceDocs.push({
+                user: nisargUser._id,
                 date: date,
                 status: 'Present',
                 checkInTime: checkIn,
@@ -170,6 +202,29 @@ const seedData = async () => {
             status: 'Pending'
         });
         await pendingLeave.save();
+
+        const approvedLeaveNisarg = new Leave({
+            user: nisargUser._id,
+            leaveType: 'Sick',
+            daysCount: 2,
+            startDate: new Date(now.getFullYear(), now.getMonth(), 18),
+            endDate: new Date(now.getFullYear(), now.getMonth(), 19),
+            reason: 'Recovering from fever',
+            status: 'Approved',
+            adminRemark: 'Approved by HR'
+        });
+        await approvedLeaveNisarg.save();
+
+        const pendingLeaveNisarg = new Leave({
+            user: nisargUser._id,
+            leaveType: 'Casual',
+            daysCount: 1,
+            startDate: new Date(now.getFullYear(), now.getMonth(), 24),
+            endDate: new Date(now.getFullYear(), now.getMonth(), 24),
+            reason: 'Personal work',
+            status: 'Pending'
+        });
+        await pendingLeaveNisarg.save();
         console.log('Seeding Leaves complete.');
 
         // 7. Seed Notices (Announcements)
@@ -204,6 +259,17 @@ const seedData = async () => {
             attendanceDays: attendanceDocs.length
         });
         await payroll.save();
+
+        const payroll2 = new Payroll({
+            user: nisargUser._id,
+            salary: 50000,
+            status: 'Pending',
+            payMonth: monthString,
+            deductions: 0,
+            netSalary: 0,
+            attendanceDays: attendanceDocs.length / 2
+        });
+        await payroll2.save();
         console.log(`Seeded pending payroll entry for ${monthString}.`);
 
         console.log('All database seeding completed successfully!');
